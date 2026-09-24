@@ -7,7 +7,10 @@ EXECUTABLE="LLMLimits"
 INSTALL_DIR="/Applications"
 
 echo "Building $APP_NAME..."
-swift build -c release
+# The default SwiftPM build system records the deployment target (14.0) as the SDK version.
+# macOS then draws windows in the old compatibility style, so record the real SDK version.
+SDK_VERSION="$(xcrun --show-sdk-version)"
+swift build -c release -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION"
 
 echo "Creating app bundle..."
 BUNDLE_DIR="$INSTALL_DIR/$BUNDLE_NAME"
