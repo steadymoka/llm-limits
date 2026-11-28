@@ -31,9 +31,13 @@ final class UsageService: ObservableObject {
     @Published private(set) var isCodexInstalled = false
     @Published private(set) var hasCheckedCodex = false
 
+    @Published private(set) var accountLabels: [String: String]
     @Published var hiddenMenuBarAccounts: Set<String> {
-        didSet { Self.persistHidden(hiddenMenuBarAccounts) }
+        didSet { defaults.set(Array(hiddenMenuBarAccounts), forKey: Self.hiddenAccountsKey) }
     }
+
+    private let defaults: UserDefaults
+    private static let accountLabelsKey = "accountDisplayNames"
 
     private var timer: Timer?
     private let refreshInterval: TimeInterval = 300
@@ -45,9 +49,11 @@ final class UsageService: ObservableObject {
 
     /// 저장된 자격증명을 읽지 않는 인스턴스를 만들 수 있어야 한다.
     /// 렌더 테스트가 사용자의 실제 설정 파일을 읽거나 옮겨 쓰면 안 된다.
-    init(loadsStoredCredentials: Bool) {
+    init(loadsStoredCredentials: Bool, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         credentials = loadsStoredCredentials ? CredentialsStore.load() : []
-        hiddenMenuBarAccounts = Set(UserDefaults.standard.stringArray(forKey: Self.hiddenAccountsKey) ?? [])
+        accountLabels = defaults.dictionary(forKey: Self.accountLabelsKey) as? [String: String] ?? [:]
+        hiddenMenuBarAccounts = Set(defaults.stringArray(forKey: Self.hiddenAccountsKey) ?? [])
         if loadsStoredCredentials {
             adoptPendingCookie()
         }
@@ -66,7 +72,8 @@ final class UsageService: ObservableObject {
         AccountRegistry.claudeCards(
             credentials: credentials,
             cookieStates: cookieStates,
-            orca: orcaSnapshot
+            orca: orcaSnapshot,
+            labelOverrides: accountLabels
         )
     }
 
@@ -298,8 +305,15 @@ final class UsageService: ObservableObject {
         !hiddenMenuBarAccounts.contains(key.storageID)
     }
 
-    private static func persistHidden(_ keys: Set<String>) {
-        UserDefaults.standard.set(Array(keys), forKey: hiddenAccountsKey)
+    func accountLabel(for key: AccountKey) -> String? {
+        accountLabels[key.storageID]
+    }
+
+    /// 빈 이름은 자동으로 얻은 원래 이름으로 되돌린다. 인증 정보는 건드리지 않는다.
+    func setAccountLabel(_ label: String, for key: AccountKey) {
+        let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        accountLabels[key.storageID] = trimmed.isEmpty ? nil : trimmed
+        defaults.set(accountLabels, forKey: Self.accountLabelsKey)
     }
 }
 
@@ -314,9 +328,10 @@ extension UsageService {
         cookieStates: [String: AccountRegistry.CookieState] = [:],
         codexUsage: CodexUsageData? = nil,
         codexError: String? = nil,
-        isCodexInstalled: Bool = false
+        isCodexInstalled: Bool = false,
+        defaults: UserDefaults = .standard
     ) -> UsageService {
-        let service = UsageService(loadsStoredCredentials: false)
+        let service = UsageService(loadsStoredCredentials: false, defaults: defaults)
         service.orcaSnapshot = orca
         service.orcaStatus = orcaStatus
         service.credentials = credentials

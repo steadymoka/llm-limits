@@ -9,6 +9,7 @@ Built with SwiftUI, with a minimal, developer-friendly interface.
 
 - **Every account, one menu bar** — Each account is three stacked bars: session, weekly, and the model-scoped weekly limit, top to bottom. A row means the same window for both providers, so an empty row is a limit that provider does not have. Accounts are grouped by provider icon, active account first, and hovering names every number. Only providers with available usage data appear.
 - **Multiple Claude accounts** — Accounts managed by Orca are discovered automatically, including the ones you are not currently signed in to, so you can see which account still has headroom before switching.
+- **Account display names** — Rename a Claude account with the pencil button in Settings. Names are saved locally and survive refreshes, cookie updates, and restarts; clear a name to restore its automatic label.
 - **Honest freshness** — Each account shows where its numbers came from and how old they are (`LIVE` for a direct fetch, `ORCA 8m` for Orca's cached snapshot).
 - **Detailed limits** — Claude session, weekly, and model-specific limits alongside the default Codex limits. Extra Codex model buckets, such as Spark, stay hidden.
 - **Reset countdowns** — See the reset date and time, plus how long is left. A thin bar along the bottom of each row fills as its window elapses, so usage running ahead of the clock shows up as a usage bar longer than the time bar.
@@ -70,6 +71,10 @@ Sonnet and Claude Design rows appear too:
 5. Paste it and save. The organization ID is resolved automatically and matched
    against the account; if the cookie belongs to a different account, LLM Limits
    says so instead of binding it to the wrong one.
+
+If a cookie's account name could not be resolved, its label falls back to `조직` plus
+the first eight characters of its organization ID. This is an identifier, not your
+Claude profile name. Use the pencil button in Settings to give it a display name.
 
 Treat the cookie as a password: never share it in screenshots, issues, or commits.
 

@@ -20,7 +20,8 @@ enum AccountRegistry {
     static func claudeCards(
         credentials: [ClaudeCredential],
         cookieStates: [String: CookieState],
-        orca: OrcaSnapshot?
+        orca: OrcaSnapshot?,
+        labelOverrides: [String: String] = [:]
     ) -> [AccountCard] {
         // Orca가 아는 계정이 기준. 이메일 라벨과 활성 표시가 여기서 온다.
         var cards = (orca?.claude ?? []).map { entry in
@@ -52,6 +53,13 @@ enum AccountRegistry {
             }
         }
 
+        // 별칭은 소스가 갱신되거나 쿠키를 다시 저장해도 유지한다.
+        for index in cards.indices {
+            if let label = labelOverrides[cards[index].key.storageID],
+               !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                cards[index].label = label
+            }
+        }
         return sorted(cards)
     }
 

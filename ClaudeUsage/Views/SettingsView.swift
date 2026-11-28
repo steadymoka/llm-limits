@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(\.dismissWindow) private var dismissWindow
 
     @State private var cookieTarget: CookieTarget?
+    @State private var renameTarget: AccountCard?
     @State private var statusMessage: StatusMessage?
 
     var body: some View {
@@ -35,6 +36,18 @@ struct SettingsView: View {
             CookieSheet(service: service, target: target) { message in
                 statusMessage = message
                 cookieTarget = nil
+            }
+        }
+        .sheet(item: $renameTarget) { card in
+            AccountNameSheet(
+                label: service.accountLabel(for: card.key) ?? card.label,
+                hasCustomLabel: service.accountLabel(for: card.key) != nil
+            ) { label in
+                if let label {
+                    service.setAccountLabel(label, for: card.key)
+                    statusMessage = .init(text: "표시 이름을 저장했습니다", kind: .success)
+                }
+                renameTarget = nil
             }
         }
         .onAppear {
@@ -125,6 +138,19 @@ struct SettingsView: View {
             }
 
             Spacer(minLength: 4)
+
+            Button {
+                renameTarget = card
+            } label: {
+                Image(systemName: "pencil")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 16, height: 16)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(card.shortLabel) 이름 변경")
+            .help("표시 이름 변경")
 
             Text(hasCookie ? "COOKIE" : "ORCA")
                 .font(.system(size: 7.5, weight: .semibold, design: .monospaced))
@@ -258,6 +284,41 @@ struct StatusMessage {
         case .failure: return .red
         case .neutral: return .secondary
         }
+    }
+}
+
+private struct AccountNameSheet: View {
+    @State var label: String
+    let hasCustomLabel: Bool
+    let onFinish: (String?) -> Void
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Text("표시 이름 변경")
+                .font(.system(size: 12, weight: .semibold))
+            TextField("예: steadymoka", text: $label)
+                .textFieldStyle(.roundedBorder)
+                .focused($isFocused)
+                .onSubmit { onFinish(label) }
+            Text("이 앱에서 사용할 계정 이름입니다. 이름을 비우면 자동으로 가져온 이름을 사용합니다.")
+                .font(.system(size: 10.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                if hasCustomLabel {
+                    Button("기본 이름 사용") { onFinish("") }
+                }
+                Spacer()
+                Button("취소") { onFinish(nil) }
+                    .keyboardShortcut(.cancelAction)
+                Button("저장") { onFinish(label) }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(16)
+        .frame(width: 340)
+        .task { isFocused = true }
     }
 }
 
