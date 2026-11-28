@@ -59,7 +59,7 @@ final class PopoverRenderTests: XCTestCase {
 
     @MainActor
     private func render(_ view: some View, named name: String) throws -> NSImage {
-        let renderer = ImageRenderer(content: view)
+        let renderer = ImageRenderer(content: view.background(Color.white))
         renderer.scale = 2
         let image = try XCTUnwrap(renderer.nsImage, "\(name) 렌더 실패")
         if let dir = ProcessInfo.processInfo.environment["LLM_LIMITS_RENDER_DIR"],
@@ -85,7 +85,7 @@ final class PopoverRenderTests: XCTestCase {
         XCTAssertEqual(service.activeAccountCount, 3)
 
         let image = try render(UsagePopoverView(service: service), named: "popover-two-accounts")
-        XCTAssertEqual(image.size.width, 284)
+        XCTAssertEqual(image.size.width, 308)
         // 한 행이 한 줄로 줄어든 뒤에도 계정 2개 + Codex가 모두 들어가야 한다.
         XCTAssertGreaterThan(image.size.height, 200)
         XCTAssertLessThan(image.size.height, 400, "행이 다시 세 줄로 늘어나면 여기서 걸린다")
@@ -108,7 +108,7 @@ final class PopoverRenderTests: XCTestCase {
 
         XCTAssertEqual(service.claudeAccounts.count, 1)
         let image = try render(UsagePopoverView(service: service), named: "popover-single-account")
-        XCTAssertEqual(image.size.width, 284)
+        XCTAssertEqual(image.size.width, 308)
     }
 
     @MainActor
@@ -191,4 +191,5 @@ final class PopoverRenderTests: XCTestCase {
 
         _ = try render(UsagePopoverView(service: service), named: "popover-empty")
     }
+
 }

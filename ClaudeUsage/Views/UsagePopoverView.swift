@@ -27,7 +27,7 @@ struct UsagePopoverView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
         }
-        .frame(width: 284)
+        .frame(width: 308)
         .fitsMenuBarWindow()
     }
 

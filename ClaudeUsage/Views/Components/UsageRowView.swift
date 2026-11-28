@@ -12,7 +12,7 @@ struct UsageRowView: View {
     var now: Date = .now
 
     private static let percentColumn: CGFloat = 34
-    private static let resetColumn: CGFloat = 56
+    private static let resetColumn: CGFloat = 76
     private static let height: CGFloat = 20
     private static let radius: CGFloat = 5
     private static let markerWidth: CGFloat = 2
@@ -56,10 +56,13 @@ struct UsageRowView: View {
     @ViewBuilder
     private var resetCell: some View {
         let label = Text(resetText)
-            .font(.system(size: 8.5, weight: .medium, design: .monospaced))
-            .foregroundStyle(.tertiary)
+            .font(.system(size: 9, weight: .medium, design: .monospaced))
+            .foregroundStyle(.secondary)
             .lineLimit(1)
+            // 두 자리 월·일과 시각도 한 번에 읽히도록 원래 글자 폭을 지킨다.
+            .fixedSize(horizontal: true, vertical: false)
             .frame(width: Self.resetColumn, alignment: .trailing)
+            .layoutPriority(1)
 
         if let onToggleResetFormat {
             Button(action: onToggleResetFormat) {
