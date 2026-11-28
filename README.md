@@ -66,10 +66,12 @@ Sonnet and Claude Design rows appear too:
 
 1. Open Settings from the menu bar popover.
 2. Press `쿠키` next to the account you want to upgrade (or `쿠키 추가`).
-3. In your browser, open `claude.ai`, then DevTools → Network.
-4. Select a `claude.ai` request and copy its `Cookie` request header.
-5. Paste it and save. The organization ID is resolved automatically and matched
-   against the account; if the cookie belongs to a different account, LLM Limits
+3. In your browser, open `claude.ai`, then DevTools → Application → Cookies →
+   `https://claude.ai`, and copy the value of `sessionKey` (`sk-ant-sid…`).
+   It is HttpOnly, so `document.cookie` in the console will not show it.
+4. Paste it and save. The bare value, `sessionKey=<value>`, or a full `Cookie`
+   request header all work. The organization ID is resolved automatically (the
+   one with chat access, not an API organization) and matched against the account; if the cookie belongs to a different account, LLM Limits
    says so instead of binding it to the wrong one.
 
 If a cookie's account name could not be resolved, its label falls back to `조직` plus

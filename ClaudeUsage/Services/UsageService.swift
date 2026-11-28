@@ -253,8 +253,10 @@ final class UsageService: ObservableObject {
     /// 쿠키를 저장한다. `expectedOrgId`를 주면 그 계정의 쿠키인지 확인하고,
     /// 다른 계정의 것이면 저장하지 않고 알려준다.
     func saveCookie(_ cookie: String, expectedOrgId: String? = nil) async -> CookieSaveOutcome {
-        let trimmed = cookie.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let identity = await ClaudeUsageClient.resolveIdentity(cookie: trimmed) else {
+        let trimmed = Self.normalizedCookie(cookie)
+        guard let identity = await ClaudeUsageClient.resolveIdentity(
+            cookie: trimmed, preferredOrgId: expectedOrgId
+        ) else {
             return .unresolved
         }
 
@@ -264,6 +266,12 @@ final class UsageService: ObservableObject {
 
         store(cookie: trimmed, identity: identity)
         return .saved(orgId: identity.orgId)
+    }
+
+    /// Application 탭에서 `sessionKey` 값만 복사해 붙여도 쿠키 헤더로 쓸 수 있게 한다.
+    nonisolated static func normalizedCookie(_ input: String) -> String {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.hasPrefix("sk-ant-") ? "sessionKey=\(trimmed)" : trimmed
     }
 
     /// 불일치 경고를 본 뒤 사용자가 실제 계정에 붙이기로 한 경우.
