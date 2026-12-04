@@ -14,7 +14,7 @@ Built with SwiftUI, with a minimal, developer-friendly interface.
 - **Detailed limits** — Claude session, weekly, and model-specific limits alongside the default Codex limits. Extra Codex model buckets, such as Spark, stay hidden.
 - **Reset countdowns** — See the reset date and time, plus how long is left. A thin bar along the bottom of each row fills as its window elapses, so usage running ahead of the clock shows up as a usage bar longer than the time bar.
 - **Automatic Codex detection** — Uses the installed, signed-in Codex CLI without copying tokens into the app.
-- **Antigravity quota pools** — Reads `agy usage` from the installed Antigravity CLI. Each model group (Gemini, Claude and GPT) has its own 5-hour and weekly quota, so each group gets its own bar stack under one Antigravity mark.
+- **Antigravity quota pools** — Reads `agy usage` from the installed Antigravity CLI. Each model group has its own 5-hour and weekly quota. Gemini is shown like any other account; the Claude and GPT group is a single compact line (hover it for reset times). In the menu bar Antigravity takes one slot: Gemini's 5-hour and weekly bars, with the Claude and GPT group's tighter limit in the third row.
 - **Automatic refresh** — Updates every 5 minutes, with manual refresh in the popover.
 
 ## Requirements

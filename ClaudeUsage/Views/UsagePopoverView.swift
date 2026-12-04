@@ -132,7 +132,7 @@ struct UsagePopoverView: View {
         @ViewBuilder footer: () -> Footer
     ) -> some View {
         let isCollapsible = accounts.count >= Self.collapseThreshold
-        // Antigravity 카드는 한 계정 안의 모델 그룹이다. "계정 N개"나 활성 표시는 틀린 말이 된다.
+        // Antigravity 카드는 한 계정 안의 모델 그룹이다. "계정 N개"는 틀린 말이 된다.
         let cardsAreAccounts = provider != .antigravity
 
         return VStack(alignment: .leading, spacing: 8) {
@@ -157,22 +157,51 @@ struct UsagePopoverView: View {
                     .frame(width: 5, height: 5)
             }
 
-            ForEach(Array(accounts.enumerated()), id: \.element.id) { index, card in
-                if index > 0 {
-                    Divider().opacity(0.4)
-                }
-                AccountSectionView(
-                    card: card,
-                    showsActiveBadge: accounts.count > 1 && cardsAreAccounts,
-                    isExpanded: isExpanded(card, isCollapsible: isCollapsible),
-                    isCollapsible: isCollapsible,
-                    showsAbsoluteReset: showsAbsoluteReset,
-                    onToggleResetFormat: { showsAbsoluteReset.toggle() },
-                    onToggle: { toggle(card) }
-                )
+            if provider == .antigravity {
+                antigravityList(accounts)
+            } else {
+                accountList(accounts, isCollapsible: isCollapsible)
             }
 
             footer()
+        }
+    }
+
+    private func accountList(_ accounts: [AccountCard], isCollapsible: Bool) -> some View {
+        ForEach(Array(accounts.enumerated()), id: \.element.id) { index, card in
+            if index > 0 {
+                Divider().opacity(0.4)
+            }
+            AccountSectionView(
+                card: card,
+                showsActiveBadge: accounts.count > 1,
+                isExpanded: isExpanded(card, isCollapsible: isCollapsible),
+                isCollapsible: isCollapsible,
+                showsAbsoluteReset: showsAbsoluteReset,
+                onToggleResetFormat: { showsAbsoluteReset.toggle() },
+                onToggle: { toggle(card) }
+            )
+        }
+    }
+
+    /// 주로 쓰는 첫 그룹(Gemini)은 다른 계정처럼 행으로 다 보여주고,
+    /// 나머지 그룹은 한 줄로 줄여 계정이 하나 더 있는 듯 보이지 않게 한다.
+    @ViewBuilder
+    private func antigravityList(_ groups: [AccountCard]) -> some View {
+        if let primary = groups.first {
+            AccountSectionView(
+                card: primary,
+                showsActiveBadge: false,
+                isExpanded: true,
+                isCollapsible: false,
+                showsAbsoluteReset: showsAbsoluteReset,
+                onToggleResetFormat: { showsAbsoluteReset.toggle() },
+                onToggle: {}
+            )
+        }
+        let others = Array(groups.dropFirst())
+        if !others.isEmpty {
+            AntigravityCompactView(cards: others)
         }
     }
 

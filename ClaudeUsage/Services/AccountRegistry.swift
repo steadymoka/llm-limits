@@ -125,6 +125,34 @@ enum AccountRegistry {
         }
     }
 
+    /// Antigravity는 메뉴바에서 한 칸만 쓴다. 그룹마다 막대 묶음을 세우면 계정이
+    /// 둘인 것처럼 읽히기 때문이다. 첫 그룹(Gemini)이 5시간·주간 줄을 차지하고,
+    /// 나머지 그룹은 비어 있던 셋째 줄에 가장 높은 한도 하나로 들어간다.
+    static func antigravityMenuBarEntry(cards: [AccountCard]) -> MenuBarEntry? {
+        guard let primary = cards.first(where: { !$0.rows.isEmpty }) else { return nil }
+
+        var bars = primary.menuBarBars.filter { $0.window != .modelWeekly }
+        let secondary = cards
+            .filter { $0.key != primary.key }
+            .compactMap { card -> MenuBarBar? in
+                guard let binding = card.rows.max(by: { $0.metric.utilization < $1.metric.utilization }) else {
+                    return nil
+                }
+                return MenuBarBar(
+                    window: .modelWeekly,
+                    name: card.label,
+                    percent: Int(binding.metric.utilization.rounded())
+                )
+            }
+            .max { $0.percent < $1.percent }
+        if let secondary { bars.append(secondary) }
+
+        return MenuBarEntry(
+            provider: .antigravity,
+            accounts: [MenuBarAccount(label: primary.label, bars: bars)]
+        )
+    }
+
     /// 쿠키 결과가 있으면 그 계정의 표시 데이터를 승격한다.
     /// 쿠키 호출이 실패하면 Orca 행을 남겨두고 오류만 덧붙인다.
     private static func applying(_ state: CookieState, to card: AccountCard) -> AccountCard {

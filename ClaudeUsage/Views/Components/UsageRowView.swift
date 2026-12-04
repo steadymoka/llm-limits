@@ -23,6 +23,11 @@ struct UsageRowView: View {
     }
 
     private var color: Color {
+        Self.color(for: utilization)
+    }
+
+    /// 사용률 구간 색. 압축 표시(Antigravity)도 같은 기준으로 칠한다.
+    static func color(for utilization: Double) -> Color {
         if utilization < 50 { return Color(red: 0.0, green: 0.55, blue: 0.35) }
         if utilization < 80 { return Color(red: 0.82, green: 0.52, blue: 0.0) }
         return Color(red: 0.82, green: 0.16, blue: 0.16)

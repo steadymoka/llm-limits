@@ -109,7 +109,7 @@ final class UsageService: ObservableObject {
         [
             menuBarEntry(for: .claude, cards: claudeAccounts),
             menuBarEntry(for: .codex, cards: codexAccounts),
-            menuBarEntry(for: .antigravity, cards: antigravityAccounts),
+            AccountRegistry.antigravityMenuBarEntry(cards: antigravityAccounts),
         ].compactMap { $0 }
     }
 

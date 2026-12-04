@@ -145,7 +145,8 @@ struct MenuBarContent: View {
 /// 값이 없는 창도 빈 트랙을 남긴다. Codex의 빈 셋째 줄은
 /// "여기엔 모델별 주간 한도가 없다"는 뜻이다.
 struct MenuBarBars: View {
-    static let width: CGFloat = 18
+    /// 계정이 여럿이면 묶음이 나란히 서므로, 한 묶음은 퍼센트를 읽을 만큼만 넓다.
+    static let width: CGFloat = 12
     static let thickness: CGFloat = 3
 
     let bars: [MenuBarBar]

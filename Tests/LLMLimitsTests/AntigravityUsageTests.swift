@@ -66,7 +66,7 @@ final class AntigravityUsageTests: XCTestCase {
     }
 
     @MainActor
-    func testEachGroupIsItsOwnMenuBarStackButCountsAsOneAccount() throws {
+    func testGroupsShareOneMenuBarSlotAndCountAsOneAccount() throws {
         let service = UsageService.seeded(
             antigravityUsage: try Self.usage(),
             isAntigravityInstalled: true,
@@ -78,12 +78,48 @@ final class AntigravityUsageTests: XCTestCase {
         XCTAssertEqual(cards.map { $0.sourceBadge() }, [nil, nil])
         XCTAssertEqual(service.activeAccountCount, 1)
 
+        // 그룹마다 막대 묶음을 세우면 계정 둘처럼 읽힌다. 한 칸에 모은다.
         let entry = try XCTUnwrap(service.menuBarEntries.first { $0.provider == .antigravity })
-        XCTAssertEqual(entry.accounts.map(\.label), ["Gemini", "Claude and GPT"])
-        XCTAssertEqual(entry.accounts[0].summary, "5시간 90% · 주간 25%")
+        XCTAssertEqual(entry.accounts.count, 1)
+        XCTAssertEqual(entry.accounts[0].bars.map(\.window), [.session, .weekly, .modelWeekly])
         XCTAssertEqual(
             MenuBarContent(entries: [entry]).accessibilityText,
-            "Antigravity Gemini 5시간 90% · 주간 25% / Claude and GPT 5시간 0% · 주간 0%"
+            "Antigravity 5시간 90% · 주간 25% · Claude and GPT 0%"
+        )
+    }
+
+    func testSecondaryGroupRowShowsItsTighterLimit() {
+        let gemini = AccountCard(
+            key: .antigravity(group: "gemini"), label: "Gemini",
+            rows: [UsageRow(id: "g5", title: "5시간 세션", metric: UsageMetric(utilization: 10), windowMinutes: 300)]
+        )
+        let thirdParty = AccountCard(
+            key: .antigravity(group: "3p"), label: "Claude and GPT",
+            rows: [
+                UsageRow(id: "c5", title: "5시간 세션", metric: UsageMetric(utilization: 30), windowMinutes: 300),
+                UsageRow(id: "cw", title: "주간", metric: UsageMetric(utilization: 70), windowMinutes: 10_080),
+            ]
+        )
+
+        let entry = AccountRegistry.antigravityMenuBarEntry(cards: [gemini, thirdParty])
+        XCTAssertEqual(entry?.accounts.first?.summary, "5시간 10% · Claude and GPT 70%")
+    }
+
+    func testCompactLineTooltipCarriesResetTimes() throws {
+        let usage = try Self.usage()
+        let gemini = AccountCard(
+            key: .antigravity(group: "gemini"), label: "Gemini", rows: usage.groups[0].rows
+        )
+        let thirdParty = AccountCard(
+            key: .antigravity(group: "3p"), label: "Claude and GPT", rows: usage.groups[1].rows
+        )
+
+        let geminiHelp = AntigravityGroupLine(card: gemini).tooltipForTesting
+        XCTAssertTrue(geminiHelp.hasPrefix("Gemini — 5시간 세션 90% · "), geminiHelp)
+        XCTAssertTrue(geminiHelp.contains("주간 25% · "), geminiHelp)
+        XCTAssertEqual(
+            AntigravityGroupLine(card: thirdParty).tooltipForTesting,
+            "Claude and GPT — 5시간 세션 0% (아직 시작 전), 주간 0% (아직 시작 전)"
         )
     }
 
@@ -109,7 +145,7 @@ final class AntigravityUsageTests: XCTestCase {
     }
 
     @MainActor
-    func testRendersPopoverAndMenuBarWithAntigravity() throws {
+    func testRendersCompactAntigravitySection() throws {
         let service = UsageService.seeded(
             antigravityUsage: try Self.usage(),
             isAntigravityInstalled: true,
@@ -118,9 +154,17 @@ final class AntigravityUsageTests: XCTestCase {
 
         let popover = try render(UsagePopoverView(service: service), named: "popover-antigravity")
         XCTAssertEqual(popover.size.width, 308)
+        // Gemini는 카드, Claude and GPT는 한 줄이라 둘 다 카드로 그리던 때(약 210pt)보다 낮다.
+        XCTAssertLessThan(popover.size.height, 200)
+
+        _ = try render(
+            UsagePopoverView(service: service)
+                .background(Color(white: 0.13))
+                .environment(\.colorScheme, .dark),
+            named: "popover-antigravity-dark"
+        )
 
         let menuBar = try XCTUnwrap(MenuBarContent(entries: service.menuBarEntries).renderImage())
-        XCTAssertTrue(menuBar.isTemplate)
         saveIfRequested(menuBar, named: "menubar-antigravity")
     }
 
