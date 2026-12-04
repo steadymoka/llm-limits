@@ -18,6 +18,8 @@ struct SettingsView: View {
 
             codexSection
 
+            antigravitySection
+
             if let statusMessage {
                 Text(statusMessage.text)
                     .font(.system(size: 11))
@@ -247,6 +249,43 @@ struct SettingsView: View {
     private var codexStatusColor: Color {
         if service.codexError != nil { return .red }
         if service.codexUsage != nil { return .green }
+        return .secondary.opacity(0.7)
+    }
+
+    // MARK: - Antigravity
+
+    private var antigravitySection: some View {
+        HStack(alignment: .top, spacing: 8) {
+            ProviderMark(provider: .antigravity)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text("ANTIGRAVITY")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .tracking(0.7)
+                    Text(antigravityStatus)
+                        .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(antigravityStatusColor)
+                }
+                Text("설치된 Antigravity CLI(agy)의 로그인을 자동으로 사용합니다. 별도 설정은 필요 없습니다.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(8)
+        .background(.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
+    }
+
+    private var antigravityStatus: String {
+        if service.isAntigravityLoading { return "SYNCING" }
+        if service.antigravityUsage != nil { return "CONNECTED" }
+        if service.antigravityError != nil { return "ERROR" }
+        if service.isAntigravityInstalled { return "DETECTED" }
+        return "NOT FOUND"
+    }
+
+    private var antigravityStatusColor: Color {
+        if service.antigravityError != nil { return .red }
+        if service.antigravityUsage != nil { return .green }
         return .secondary.opacity(0.7)
     }
 

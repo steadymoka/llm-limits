@@ -68,6 +68,7 @@ struct MenuBarEntry: Equatable {
         switch provider {
         case .claude: return "Claude"
         case .codex: return "Codex"
+        case .antigravity: return "Antigravity"
         }
     }
 }

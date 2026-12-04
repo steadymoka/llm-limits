@@ -62,8 +62,9 @@ struct UsagePopoverView: View {
     private var content: some View {
         let claude = service.claudeAccounts
         let codex = service.codexAccounts
+        let antigravity = service.antigravityAccounts
 
-        if claude.isEmpty && codex.isEmpty {
+        if claude.isEmpty && codex.isEmpty && antigravity.isEmpty {
             if service.hasCheckedSources {
                 emptyView
                     .padding(.horizontal, 14)
@@ -85,9 +86,7 @@ struct UsagePopoverView: View {
                 }
 
                 if !claude.isEmpty && !codex.isEmpty {
-                    Divider()
-                        .padding(.horizontal, 12)
-                        .opacity(0.55)
+                    sectionDivider
                 }
 
                 if !codex.isEmpty {
@@ -95,8 +94,26 @@ struct UsagePopoverView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
                 }
+
+                if !antigravity.isEmpty && !(claude.isEmpty && codex.isEmpty) {
+                    sectionDivider
+                }
+
+                if !antigravity.isEmpty {
+                    providerSection(name: "ANTIGRAVITY", provider: .antigravity, accounts: antigravity) {
+                        EmptyView()
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                }
             }
         }
+    }
+
+    private var sectionDivider: some View {
+        Divider()
+            .padding(.horizontal, 12)
+            .opacity(0.55)
     }
 
     /// Orca를 아예 못 읽어 계정 목록이 비어 있을 때만 알린다.
@@ -115,6 +132,8 @@ struct UsagePopoverView: View {
         @ViewBuilder footer: () -> Footer
     ) -> some View {
         let isCollapsible = accounts.count >= Self.collapseThreshold
+        // Antigravity 카드는 한 계정 안의 모델 그룹이다. "계정 N개"나 활성 표시는 틀린 말이 된다.
+        let cardsAreAccounts = provider != .antigravity
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
@@ -127,7 +146,7 @@ struct UsagePopoverView: View {
 
                 Spacer()
 
-                if accounts.count > 1 {
+                if accounts.count > 1 && cardsAreAccounts {
                     Text("\(accounts.count) ACCOUNTS")
                         .font(.system(size: 7.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.tertiary)
@@ -144,7 +163,7 @@ struct UsagePopoverView: View {
                 }
                 AccountSectionView(
                     card: card,
-                    showsActiveBadge: accounts.count > 1,
+                    showsActiveBadge: accounts.count > 1 && cardsAreAccounts,
                     isExpanded: isExpanded(card, isCollapsible: isCollapsible),
                     isCollapsible: isCollapsible,
                     showsAbsoluteReset: showsAbsoluteReset,
@@ -201,7 +220,7 @@ struct UsagePopoverView: View {
                 .foregroundStyle(.secondary)
                 .tracking(0.8)
 
-            Text("Orca에 계정을 추가하거나, Claude 쿠키를 설정하거나, Codex에 로그인하세요")
+            Text("Orca에 계정을 추가하거나, Claude 쿠키를 설정하거나, Codex·Antigravity에 로그인하세요")
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)
@@ -280,8 +299,10 @@ private func fitMenuBarWindow(to height: CGFloat) {
         // 설정 창처럼 평범한 창이 딸려 들어오면 안 된다. 메뉴바 패널만 고른다.
         // isVisible로 더 좁히면 안 된다. 패널이 다시 뜨는 동안에는 그 값이 false라,
         // 정작 크기를 고쳐야 할 순간마다 건너뛴다.
+        // 렌더 테스트에는 NSApplication이 없다. 거기서 걸러야 다음 테스트가 메인 큐를
+        // 돌릴 때 강제 언래핑으로 죽지 않는다.
         guard height > 0,
-              let window = NSApp.windows.first(where: { $0.level == .popUpMenu })
+              let window = NSApp?.windows.first(where: { $0.level == .popUpMenu })
         else { return }
 
         let current = window.frame.height
@@ -317,6 +338,8 @@ struct ProviderMark: View {
             ClaudeMark()
         case .codex:
             CodexMark()
+        case .antigravity:
+            AntigravityMark()
         }
     }
 }
@@ -351,6 +374,36 @@ private struct CodexMark: View {
         .compositingGroup()
         .frame(width: 13, height: 13)
         .accessibilityLabel("Codex")
+    }
+}
+
+/// 위로 솟은 아치. 메뉴바에서는 템플릿 이미지로 알파만 남으므로 선 하나로 그린다.
+private struct AntigravityMark: View {
+    var body: some View {
+        ArchShape()
+            .stroke(style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+            .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.96))
+            .frame(width: 10, height: 10)
+            .frame(width: 13, height: 13)
+            .accessibilityLabel("Antigravity")
+    }
+
+    private struct ArchShape: Shape {
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            let radius = rect.width / 2
+            path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + radius))
+            path.addArc(
+                center: CGPoint(x: rect.midX, y: rect.minY + radius),
+                radius: radius,
+                startAngle: .degrees(180),
+                endAngle: .degrees(0),
+                clockwise: false
+            )
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            return path
+        }
     }
 }
 

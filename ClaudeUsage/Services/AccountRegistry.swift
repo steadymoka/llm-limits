@@ -88,6 +88,43 @@ enum AccountRegistry {
         ]
     }
 
+    /// 모델 그룹마다 카드 하나. 그룹끼리는 쿼터가 독립이라 한 카드로 합치면
+    /// 한쪽이 바닥나도 다른 쪽 숫자에 묻힌다. 순서는 CLI가 준 그대로 둔다.
+    static func antigravityCards(
+        usage: AntigravityUsageData?,
+        error: String?,
+        fetchedAt: Date?,
+        isLoading: Bool,
+        isInstalled: Bool
+    ) -> [AccountCard] {
+        guard isInstalled || usage != nil else { return [] }
+        guard let usage else {
+            // 아직 응답이 없으면 상태(로딩·오류)를 보여줄 자리 하나만 둔다.
+            return [
+                AccountCard(
+                    key: .antigravity(group: "pending"),
+                    label: "Antigravity 로그인",
+                    isActive: true,
+                    isLoading: isLoading,
+                    error: error
+                ),
+            ]
+        }
+        return usage.groups.enumerated().map { index, group in
+            AccountCard(
+                key: .antigravity(group: group.id),
+                label: group.shortName,
+                isActive: true,
+                rows: group.rows,
+                source: .antigravityCLI,
+                fetchedAt: fetchedAt,
+                isLoading: isLoading,
+                // 실패해도 지난 값은 남긴다. 오류는 한 번만 보이면 된다.
+                error: index == 0 ? error : nil
+            )
+        }
+    }
+
     /// 쿠키 결과가 있으면 그 계정의 표시 데이터를 승격한다.
     /// 쿠키 호출이 실패하면 Orca 행을 남겨두고 오류만 덧붙인다.
     private static func applying(_ state: CookieState, to card: AccountCard) -> AccountCard {

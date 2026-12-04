@@ -31,6 +31,13 @@ final class UsageService: ObservableObject {
     @Published private(set) var isCodexInstalled = false
     @Published private(set) var hasCheckedCodex = false
 
+    @Published private(set) var antigravityUsage: AntigravityUsageData?
+    @Published private(set) var antigravityError: String?
+    @Published private(set) var antigravityFetchedAt: Date?
+    @Published private(set) var isAntigravityLoading = false
+    @Published private(set) var isAntigravityInstalled = false
+    @Published private(set) var hasCheckedAntigravity = false
+
     @Published private(set) var accountLabels: [String: String]
     @Published var hiddenMenuBarAccounts: Set<String> {
         didSet { defaults.set(Array(hiddenMenuBarAccounts), forKey: Self.hiddenAccountsKey) }
@@ -88,24 +95,39 @@ final class UsageService: ObservableObject {
         )
     }
 
+    var antigravityAccounts: [AccountCard] {
+        AccountRegistry.antigravityCards(
+            usage: antigravityUsage,
+            error: antigravityError,
+            fetchedAt: antigravityFetchedAt,
+            isLoading: isAntigravityLoading,
+            isInstalled: isAntigravityInstalled
+        )
+    }
+
     var menuBarEntries: [MenuBarEntry] {
         [
             menuBarEntry(for: .claude, cards: claudeAccounts),
             menuBarEntry(for: .codex, cards: codexAccounts),
+            menuBarEntry(for: .antigravity, cards: antigravityAccounts),
         ].compactMap { $0 }
     }
 
     var isLoading: Bool {
-        isOrcaLoading || isCodexLoading || cookieStates.values.contains { $0.isLoading }
+        isOrcaLoading || isCodexLoading || isAntigravityLoading
+            || cookieStates.values.contains { $0.isLoading }
     }
 
     /// 아직 어떤 소스도 확인하지 못한 최초 구동 순간.
     var hasCheckedSources: Bool {
-        hasCheckedCodex && orcaStatus != .checking
+        hasCheckedCodex && hasCheckedAntigravity && orcaStatus != .checking
     }
 
+    /// Antigravity 카드는 모델 그룹이라 여러 장이어도 계정은 하나로 센다.
     var activeAccountCount: Int {
-        (claudeAccounts + codexAccounts).filter { !$0.rows.isEmpty }.count
+        let accounts = (claudeAccounts + codexAccounts).filter { !$0.rows.isEmpty }.count
+        let antigravity = antigravityAccounts.contains { !$0.rows.isEmpty } ? 1 : 0
+        return accounts + antigravity
     }
 
     private func menuBarEntry(for provider: UsageProvider, cards: [AccountCard]) -> MenuBarEntry? {
@@ -147,6 +169,7 @@ final class UsageService: ObservableObject {
         fetchOrcaSnapshot()
         fetchCookieUsage()
         fetchCodexUsage()
+        fetchAntigravityUsage()
     }
 
     // MARK: - Orca
@@ -248,6 +271,37 @@ final class UsageService: ObservableObject {
         }
     }
 
+    // MARK: - Antigravity
+
+    private func fetchAntigravityUsage() {
+        guard !isAntigravityLoading else { return }
+        guard let executableURL = AntigravityUsageClient.executableURL() else {
+            isAntigravityInstalled = false
+            hasCheckedAntigravity = true
+            antigravityUsage = nil
+            antigravityError = nil
+            return
+        }
+
+        isAntigravityInstalled = true
+        isAntigravityLoading = true
+        antigravityError = nil
+
+        Task {
+            do {
+                antigravityUsage = try await AntigravityUsageClient.fetchUsage(using: executableURL)
+                antigravityFetchedAt = .now
+            } catch is CancellationError {
+                // 다음 갱신이나 앱 종료가 이 호출을 취소할 수 있다.
+            } catch {
+                // 지난 값은 버리지 않는다. 오류만 덧붙인다.
+                antigravityError = error.localizedDescription
+            }
+            isAntigravityLoading = false
+            hasCheckedAntigravity = true
+        }
+    }
+
     // MARK: - 자격증명 편집
 
     /// 쿠키를 저장한다. `expectedOrgId`를 주면 그 계정의 쿠키인지 확인하고,
@@ -337,6 +391,9 @@ extension UsageService {
         codexUsage: CodexUsageData? = nil,
         codexError: String? = nil,
         isCodexInstalled: Bool = false,
+        antigravityUsage: AntigravityUsageData? = nil,
+        antigravityError: String? = nil,
+        isAntigravityInstalled: Bool = false,
         defaults: UserDefaults = .standard
     ) -> UsageService {
         let service = UsageService(loadsStoredCredentials: false, defaults: defaults)
@@ -349,6 +406,11 @@ extension UsageService {
         service.codexFetchedAt = codexUsage == nil ? nil : .now
         service.isCodexInstalled = isCodexInstalled
         service.hasCheckedCodex = true
+        service.antigravityUsage = antigravityUsage
+        service.antigravityError = antigravityError
+        service.antigravityFetchedAt = antigravityUsage == nil ? nil : .now
+        service.isAntigravityInstalled = isAntigravityInstalled
+        service.hasCheckedAntigravity = true
         return service
     }
 }

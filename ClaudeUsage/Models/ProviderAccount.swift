@@ -3,6 +3,7 @@ import Foundation
 enum UsageProvider: String, Equatable, Hashable {
     case claude
     case codex
+    case antigravity
 }
 
 /// 사용량 한 묶음이 어디서 왔는지. 신선도 표시와 우선순위 판단에 쓴다.
@@ -13,12 +14,14 @@ enum UsageSource: Equatable {
     case orca
     /// 설치된 Codex CLI의 app-server.
     case codexCLI
+    /// 설치된 Antigravity CLI의 `agy usage`.
+    case antigravityCLI
 
     var badgeName: String {
         switch self {
         case .cookie: return "LIVE"
         case .orca: return "ORCA"
-        case .codexCLI: return "CLI"
+        case .codexCLI, .antigravityCLI: return "CLI"
         }
     }
 }
@@ -40,6 +43,12 @@ struct AccountKey: Hashable {
 
     /// 로컬 Codex CLI 로그인. Orca의 systemDefault와 같은 계정을 가리킨다.
     static let localCodex = AccountKey(provider: .codex, id: "local")
+
+    /// Antigravity는 계정이 하나지만 모델 그룹마다 쿼터가 따로 돈다.
+    /// 그룹 하나를 카드 하나로 다룬다.
+    static func antigravity(group: String) -> AccountKey {
+        AccountKey(provider: .antigravity, id: group)
+    }
 
     var storageID: String { "\(provider.rawValue)/\(id)" }
 
@@ -154,9 +163,9 @@ struct AccountCard: Identifiable, Equatable {
     }
 
     /// 소스와 그 데이터가 몇 분 전 것인지. Orca 스냅샷은 캐시라 나이를 숨기지 않는다.
-    /// Codex는 소스가 하나뿐이라 배지가 정보를 더하지 않는다.
+    /// CLI 소스(Codex·Antigravity)는 소스가 하나뿐이라 배지가 정보를 더하지 않는다.
     func sourceBadge(now: Date = .now) -> String? {
-        guard let source, source != .codexCLI else { return nil }
+        guard let source, source != .codexCLI, source != .antigravityCLI else { return nil }
         guard let fetchedAt else { return source.badgeName }
 
         let age = Int(now.timeIntervalSince(fetchedAt) / 60)

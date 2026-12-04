@@ -1,8 +1,8 @@
 # LLM Limits
 
-A compact macOS menu bar app for tracking Claude and Codex usage limits.
+A compact macOS menu bar app for tracking Claude, Codex, and Antigravity usage limits.
 
-See both providers at a glance, check when limits reset, and get back to work.
+See every provider at a glance, check when limits reset, and get back to work.
 Built with SwiftUI, with a minimal, developer-friendly interface.
 
 ## Features
@@ -14,6 +14,7 @@ Built with SwiftUI, with a minimal, developer-friendly interface.
 - **Detailed limits** — Claude session, weekly, and model-specific limits alongside the default Codex limits. Extra Codex model buckets, such as Spark, stay hidden.
 - **Reset countdowns** — See the reset date and time, plus how long is left. A thin bar along the bottom of each row fills as its window elapses, so usage running ahead of the clock shows up as a usage bar longer than the time bar.
 - **Automatic Codex detection** — Uses the installed, signed-in Codex CLI without copying tokens into the app.
+- **Antigravity quota pools** — Reads `agy usage` from the installed Antigravity CLI. Each model group (Gemini, Claude and GPT) has its own 5-hour and weekly quota, so each group gets its own bar stack under one Antigravity mark.
 - **Automatic refresh** — Updates every 5 minutes, with manual refresh in the popover.
 
 ## Requirements
@@ -24,6 +25,7 @@ Built with SwiftUI, with a minimal, developer-friendly interface.
   - An active Claude subscription
   - Orca with one or more managed Claude accounts (`orca account add`)
   - A current [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) signed in with ChatGPT
+  - The Antigravity CLI (`agy`), signed in
 
 ## Quick start
 
@@ -48,6 +50,13 @@ codex login
 
 LLM Limits reads rate limits through the CLI's local app server. API-key billing
 does not provide the ChatGPT subscription limits used by this app.
+
+### Antigravity
+
+No app configuration is needed. Install the Antigravity CLI and sign in once by
+running `agy`. LLM Limits runs `agy usage --json` on each refresh and shows the
+remaining quota of each model group as usage. A group you have not used yet shows
+0% with no reset time, because its window has not started.
 
 ### Claude
 
@@ -99,6 +108,7 @@ saved settings remain in Application Support.
 - **A Claude account is missing:** Confirm it is managed by Orca (`orca account list`) and that Orca is running, or register that account's cookie in Settings.
 - **An account's numbers look stale:** The `ORCA 30m` badge is the age of Orca's own snapshot, which the CLI does not refresh on read. Register a cookie for that account to fetch it directly instead.
 - **Codex is missing:** Ensure the Codex CLI is installed and signed in with ChatGPT, then refresh.
+- **Antigravity is missing:** Confirm `agy usage` works in a terminal. LLM Limits looks for `agy` in `PATH`, `~/.local/bin`, `/opt/homebrew/bin`, and `/usr/local/bin`.
 - **Claude stops updating:** Its session cookie may have expired. Save a fresh cookie in Settings.
 - **Old UI after updating:** Fully quit the running app before reinstalling.
 
@@ -107,7 +117,7 @@ saved settings remain in Application Support.
 - Claude usage is read from `claude.ai/api/organizations/{orgId}/usage` for accounts with a registered cookie.
 - Claude session cookies are stored in a local plaintext JSON file at `~/Library/Application Support/llm-limits/.credentials`, mode `0600`, not in macOS Keychain.
 - Credentials from `~/Library/Application Support/cc-usage/` and from the earlier single-account format are migrated automatically on first read.
-- Orca and Codex credentials are never copied into LLM Limits; each CLI handles its own cached login and LLM Limits only reads the usage numbers they report.
+- Orca, Codex, and Antigravity credentials are never copied into LLM Limits; each CLI handles its own cached login and LLM Limits only reads the usage numbers they report.
 
 Usage requests require network access to the respective providers.
 
@@ -128,6 +138,7 @@ running two menu bar instances.
 ClaudeUsage/
 ├── ClaudeUsageApp.swift          # 앱 진입점 + 메뉴바 라벨
 ├── Models/
+│   ├── AntigravityUsageData.swift # agy usage --json 응답
 │   ├── CodexUsageData.swift      # Codex app-server 응답
 │   ├── OrcaSnapshot.swift        # orca account list --json 응답과 정규화
 │   ├── ProviderAccount.swift     # 계정 신원(AccountKey)과 표시 모델(AccountCard)
@@ -135,6 +146,7 @@ ClaudeUsage/
 │   └── UsageRow.swift            # 소스 중립적인 한도 표시 행
 ├── Services/
 │   ├── AccountRegistry.swift     # 소스별 결과를 계정 단위로 병합
+│   ├── AntigravityUsageClient.swift
 │   ├── ClaudeUsageClient.swift   # 쿠키 기반 claude.ai 호출
 │   ├── CodexUsageClient.swift
 │   ├── CredentialsStore.swift    # 계정별 쿠키 저장(v2 JSON, 0600)
@@ -150,4 +162,4 @@ ClaudeUsage/
     └── UsagePopoverView.swift
 ```
 
-LLM Limits is an independent project, not affiliated with Anthropic or OpenAI.
+LLM Limits is an independent project, not affiliated with Anthropic, OpenAI, or Google.
